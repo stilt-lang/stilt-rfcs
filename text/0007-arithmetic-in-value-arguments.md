@@ -339,6 +339,24 @@ runs. Take it up again when one of these holds:
 - typed spreads and rests of arrays are wanted for their own sake;
 - Rust or Swift ships arithmetic on parameters, and reports how it went.
 
+## Settled while it was built
+
+The Reference has these rules. Where they differ from the text above, they replace it.
+
+1. **A constant has at most one E0355**, at the first operation in evaluation order that would panic, and none when its
+   value has another error.
+2. **A unary `-` inside an operand is one of the operations**, so `0 + -LOWEST` is E0355 at the `-`. In no operand, it
+   keeps its rule: it panics when the constant is first used.
+3. **Naming a constant that has an error of its own is no second error**, in an operand or as a value argument. E0347
+   stays for a constant that panics at its first use.
+4. **A trait's constant is named on a type in an operand.** On `Self`, in the trait, it has a value for each impl, so it is
+   E0326 at the name. On a type parameter it is E0314, in an operand or not, since a constant sees no bounds.
+5. **Operands of different types are E0311 alone.** A shift's amount has a type of its own.
+6. **A literal constant may use the operators** on integer literals and on other literal constants. A plain
+   `const B: i64 = A` still isn't one, as before.
+7. **A macro's use in a constant is computed once it is expanded**, in an operand too. Only a type can't read it: that is
+   E0347 (generics.constant-arguments).
+
 ## Unresolved questions
 
 - **Decided on acceptance:** floats stay out of the first version, because no value argument is a float. They can be
