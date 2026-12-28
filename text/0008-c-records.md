@@ -2,7 +2,7 @@
 - Number: 0008
 - Author: Eyusd
 - Edition: 2027, as an additive change
-- Pull request: none yet
+- Pull request: https://github.com/stilt-lang/stilt-rfcs/pull/8
 - Tracking issue: none yet
 
 # C records
@@ -359,13 +359,38 @@ the subject of a companion RFC.
   sentence.
 - **Do nothing.** Programs keep counting bytes, or keep a C file of accessors beside each library.
 
+## Settled while it was built
+
+The Reference has these rules. Where they differ from the text above, they replace it.
+
+1. **A record that holds itself through an array isn't a C record.** `type Two = { more: Array<Two, 2> }` is a type
+   that Stilt accepts, since declarations.recursive-types stops at a collection. Its size as a struct would have no end.
+   It is E0353, at the field.
+2. **A type of 2^63 bytes or more isn't one that C holds**, with addresses counted as 8 bytes wide, so that a program has
+   the same errors for every target.
+3. **Any byte other than 0 is `true` for a `bool`.** C may set one to a value other than 0 and 1, and the first
+   implementation then had a `bool` that was neither `true` nor `false`.
+4. **`c.Ptr<T>`, for every `T`, and `c.Str` implement `Eq`, `Ord`, `Hash` and `Show` by their address.** So `==` on two
+   `c.Str`s compares where the strings are, and `a.to_str() == b.to_str()` compares their texts. Version 2027.1.0
+   accepted these comparisons, and most of them crashed.
+5. **A list lent with `with_mut_ptr` holds what C wrote also when the function raises**, or when a handler ends the
+   call, as every `inout` argument does.
+6. **Lending a list of `c.Ptr` or `c.Str` has no `alloc`**, on any target. On WebAssembly, whose addresses are 4 bytes
+   wide, the call makes a copy, which facts.allocation names as the one allocation that isn't counted. Version 2027.1.0
+   accepts such a call under `without alloc`, so counting it would refuse a program. A list that held its addresses in
+   the target's width would need no copy, and no program could tell the difference.
+7. **A `c.Ptr<T>` doesn't make a type recursive**, so reading a node of a C list doesn't allocate.
+8. **An `Array` directly in a foreign function's `c.Ptr` stays E0353.** C takes the address of its first element, a
+   `c.Ptr` to the element's type.
+9. **Both back ends convert a record through one function of the runtime**, which reads a description of the layout that
+   the compiler writes as static data. It holds each offset for addresses of 8 bytes and of 4.
+
 ## Unresolved questions
 
 - Decided on acceptance: a struct whose members differ between targets stays the program's concern. `long` is `i64` on
   three targets and `i32` on `wasm32-wasip1`, and Linux's `struct stat` differs between x86-64 and aarch64. A foreign
   function has the same limit today with `long` in its signature, and a way to choose a declaration by target would be an
   RFC of its own.
-- During implementation: whether the debug back end converts a record field by field in its own code or
-  through a function of the runtime given the layout.
-- Before release: the cost of the copy when a list of a million records is lent, measured and stated
-  in the documentation of `with_ptr`.
+- Before release: the cost of the copy when a list of a million records is lent, stated in the documentation of
+  `with_ptr`. A first measurement gives 13 to 14 ms for a million records of 16 bytes with `with_ptr`, and about 35 ms
+  with `with_mut_ptr`, in a release build on a busy machine.
