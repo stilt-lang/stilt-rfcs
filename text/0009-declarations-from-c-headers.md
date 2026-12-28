@@ -312,6 +312,25 @@ the end of the module answers the question, and a search for the name finds it:
 - **Do nothing about headers and add only the symbol.** That half is worth having alone: it is small, and
   without it some libraries can't be called at all.
 
+## Settled while it was built
+
+The first half, a foreign function's C symbol, is implemented. The Reference has these rules in c.foreign-symbols. Where
+they differ from the text above, they replace it.
+
+1. **E0354 is titled *wrong C symbol***, since it is also the error of two declarations of one symbol whose types
+   disagree.
+2. **Declarations are compared within a package, and only when a string gives the symbol of one of the two.** Version
+   2027.1.0 accepts two plain declarations of one name with different types, so refusing those would refuse a program
+   (versions.programs-kept). Two packages aren't compared, since a program that depends on both could change neither.
+3. **Two declarations agree when C passes the same**: the same number types in the same places, `bool` for `bool`, an
+   address for an address whatever it points at, `()` for `()`.
+4. **A symbol can't begin with `stilt_`**, as the runtime's own functions do. A function whose own name begins so stays
+   accepted, for the reason of 2.
+5. **A symbol may be that of a function that the runtime calls too**, such as `malloc`. Both call the C library's.
+6. **The fix for `extern fn SDL_Init(…)`** renames the function to `sdl_init` and adds `= "SDL_Init"`.
+
+The second half, `stilt new --header`, isn't started.
+
 ## Unresolved questions
 
 - Decided on acceptance: one RFC, whose two halves are built one after the other. The C symbol of a foreign function comes
