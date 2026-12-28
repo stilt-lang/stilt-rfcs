@@ -319,9 +319,11 @@ they differ from the text above, they replace it.
 
 1. **E0354 is titled *wrong C symbol***, since it is also the error of two declarations of one symbol whose types
    disagree.
-2. **Declarations are compared within a package, and only when a string gives the symbol of one of the two.** Version
-   2027.1.0 accepts two plain declarations of one name with different types, so refusing those would refuse a program
-   (versions.programs-kept). Two packages aren't compared, since a program that depends on both could change neither.
+2. **Declarations are compared within a package, and only when a string gives the symbol in one of them.** All of the
+   package's declarations of that symbol must then agree with the first, those without a string too, so whether there is
+   an error doesn't depend on the order of the modules. Version 2027.1.0 accepts two plain declarations of one name with
+   different types, so refusing those would refuse a program (versions.programs-kept). Two packages aren't compared,
+   since a program that depends on both could change neither.
 3. **Two declarations agree when C passes the same**: the same number types in the same places, `bool` for `bool`, an
    address for an address whatever it points at, `()` for `()`.
 4. **A symbol can't begin with `stilt_`**, as the runtime's own functions do. A function whose own name begins so stays
@@ -329,16 +331,42 @@ they differ from the text above, they replace it.
 5. **A symbol may be that of a function that the runtime calls too**, such as `malloc`. Both call the C library's.
 6. **The fix for `extern fn SDL_Init(…)`** renames the function to `sdl_init` and adds `= "SDL_Init"`.
 
-The second half, `stilt new --header`, isn't started.
+The second half, `stilt new --header`, is implemented. The Reference has its rules in c.package-from-header,
+c.header-files, c.header-declarations and c.header-names. Where they differ from the text above, they replace it.
+
+1. **`FILE` counts alone when its directory is one that `#include <FILE>` searches**, `/usr/include` among them, since
+   such a directory holds many libraries' headers. Links are followed first, so a header that Homebrew links into
+   its shared directory counts with those of its own library.
+2. **A header that declares no function, variable or type stands for the headers it includes itself.** macOS's
+   `time.h` and `stdio.h` only include `_time.h` and `_stdio.h`, so without this rule their packages would be empty.
+3. **There is no `-D` and no `-I`.** `FILE` can be a header of the author's own that defines the macros, includes what
+   the library's header needs before it, and then includes the library's. By rule 2 it stands for that one. The C
+   standard's headers don't count there, unless it includes no other.
+4. **A word starts at the last capital of a run only when the small letter after it isn't followed by a digit.** So
+   `getIPv6` is `get_ipv6` and `SSLv23_method` is `sslv23_method`. A name with no small letter is divided at `_` alone.
+5. **Every name that a module can't give ends with `_`**: not only keywords and names taken earlier, but primitive
+   types, the prelude's names, the modules that the package imports, and a parameter named `escaping`.
+6. **An enumeration constant has the type of its enumeration, and so has a macro that only names one.** The constants
+   of an enumeration that nothing names have the type C gives them, which is `int` for most.
+7. **A `char *` is a `c.Ptr<i8>`**, or a `c.Ptr<u8>` where `char` has no sign, and only a `const char *` is a `c.Str`.
+   C code may write through the first, and `c.Str` is for text that is read.
+8. **A struct declared inside another without a name** is named after the two: the member `size` of `struct shape` has
+   the type `ShapeSize`.
+9. **The last comment also lists variables, inline functions, macros with parameters and macros whose value isn't an
+   integer**, since a reader looks for those too. A macro that stands for no value, such as an attribute, isn't listed.
+10. **A handle type of a struct that the header shows says why it isn't a C record**, in its doc comment.
+11. **A doc comment says which addresses point at `const` values in C**, as "In C, `source` points at `const` values.",
+    for parameters, results and members, since a `c.Ptr` doesn't show it. The reader then knows that `with_ptr` can
+    lend the address. It names the outermost address alone: of a `const char **`, C can write the inner addresses.
+12. **The errors start with `stilt:`**, as those of every command do, not `error:`.
+13. **The header is read without the target's vector instructions**, so SDL2's headers don't ask for `arm_neon.h`,
+    which the pinned clang's archive doesn't hold. No declaration holds a vector.
 
 ## Unresolved questions
 
 - Decided on acceptance: one RFC, whose two halves are built one after the other. The C symbol of a foreign function comes
   first, since it is useful alone.
-- During implementation: `-D` definitions, which some headers need. The first version could take a header
-  of the author's own that holds `#define` lines and then includes the library's.
-- During implementation: which headers count as the library's own when `FILE` is directly in
-  `/usr/include`, whose directory holds every other library's headers. The likely rule is `FILE` alone
-  there.
-- Before release: whether a declaration that already exists can be compared with a header, for packages
-  written by hand.
+- Decided during implementation: `-D` definitions, by rule 3 of the second half above, and the headers that count when
+  `FILE` is directly in `/usr/include`, by its rule 1.
+- Open: whether a declaration that already exists can be compared with a header, for packages written by hand. The
+  reader of headers gives what it needs, since a command could write the module in memory and compare the two.
