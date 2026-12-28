@@ -1,4 +1,4 @@
-- Status: accepted
+- Status: stable, in 2027.1.1
 - Number: 0004
 - Author: Eyusd
 - Edition: none: a change to the toolchain, not to the language

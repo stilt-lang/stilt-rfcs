@@ -1,4 +1,4 @@
-- Status: accepted
+- Status: stable, in 2027.1.1
 - Number: 0003
 - Author: Eyusd
 - Edition: 2027, as an additive change
